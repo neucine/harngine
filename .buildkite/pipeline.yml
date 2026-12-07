@@ -28,7 +28,7 @@ steps:
   - wait
 
   - label: ":mag: Detect merged release"
-    if: build.branch == "main" && build.source == "webhook"
+    if: build.branch == "master" && build.source == "webhook"
     command: node scripts/release-ci.mjs detect
     agents:
       queue: macos-local

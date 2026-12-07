@@ -6,7 +6,7 @@ Apps and examples remain private workspaces.
 All publishable packages use the same stable version as the Git tag.
 
 Create a `release/vX.Y.Z` branch and update all six publishable package
-versions to `X.Y.Z`. Open a pull request to `main`. Buildkite checks the
+versions to `X.Y.Z`. Open a pull request to `master`. Buildkite checks the
 versions and runs the usual macOS checks on each candidate commit. Fixes to
 the branch start another candidate build.
 

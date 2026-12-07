@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { createCodingApp } from '@harngine/coding-agent';
-import type { Json, Session, SessionId, SessionState, Work } from 'harngine';
+import type { Json, Session, SessionId, SessionState, WorkHandle } from 'harngine';
 import {
   runCodingWork,
   type ApprovalMode,
@@ -504,9 +504,7 @@ async function selectSession(coding: Coding, values: Parsed['values'], write: bo
   if (values.continue) {
     const page = await coding.app.sessions.list({ limit: 100 });
     const session = page.sessions
-      .filter(
-        (item) => item.agent.id === (write ? 'coding.workspace-write' : 'coding.workspace-read'),
-      )
+      .filter((item) => (write ? isEditSession(item) : item.agent.id === 'coding.workspace-read'))
       .sort((left, right) => right.updatedAt - left.updatedAt)[0];
     if (session) return openSession(coding, session.id);
   }
@@ -520,7 +518,14 @@ async function openSession(coding: Coding, id: SessionId): Promise<SelectedSessi
 }
 
 async function sessionMode(session: Session) {
-  return (await session.snapshot()).agent.id === 'coding.workspace-write';
+  return isEditSession(await session.snapshot());
+}
+
+function isEditSession(session: Pick<SessionState, 'agent' | 'title'>) {
+  return (
+    session.agent.id === 'coding.workspace-write' ||
+    (session.agent.id === 'coding.orchestrator' && session.title === 'Terminal edit session')
+  );
 }
 
 async function createSession(coding: Coding, write: boolean): Promise<SelectedSession> {
@@ -603,7 +608,7 @@ async function runOneShot(
 }
 
 async function executeWork(
-  work: Work,
+  work: WorkHandle,
   options: {
     readonly approval: ApprovalMode;
     readonly json: boolean;
@@ -671,7 +676,7 @@ function printCompletion(result: CodingWorkResult<Json>) {
 async function runInteractive(coding: Coding, initial: SelectedSession, values: Parsed['values']) {
   const readline = createInterface({ input: process.stdin, output: process.stdout });
   let selected = initial;
-  let active: Work | undefined;
+  let active: WorkHandle | undefined;
   let activity: ReturnType<typeof createActivity> | undefined;
   let toolProgress: ReturnType<typeof createToolProgress> | undefined;
   let last: CodingWorkResult<Json> | undefined;
@@ -804,7 +809,7 @@ async function listSessions(sessions: Coding['app']['sessions'], compact: boolea
 }
 
 function formatSession(session: SessionState, compact: boolean) {
-  const mode = session.agent.id === 'coding.workspace-write' ? 'edit' : 'read';
+  const mode = isEditSession(session) ? 'edit' : 'read';
   const date = new Date(session.updatedAt).toLocaleString();
   return compact
     ? `${mode.padEnd(4)} ${session.id}  ${session.title}`

@@ -3,7 +3,7 @@ import type {
   Interaction,
   Json,
   ModelDelta,
-  Work,
+  WorkHandle,
   WorkSnapshot,
 } from 'harngine';
 
@@ -42,7 +42,7 @@ export interface RunCodingWorkOptions {
 }
 
 export async function runCodingWork<O extends Json, R extends Json>(
-  work: Work<O, R>,
+  work: WorkHandle<O, R>,
   options: RunCodingWorkOptions = {},
 ): Promise<CodingWorkResult<R>> {
   const startedAt = Date.now();
@@ -198,7 +198,7 @@ function describeWait(value: string) {
 }
 
 async function reportInspectionChanges<O extends Json, R extends Json>(
-  work: Work<O, R>,
+  work: WorkHandle<O, R>,
   states: Map<string, { started: boolean; finished: boolean }>,
   seenProgress: Set<string>,
   activity: (state: CodingWorkActivity) => void,
@@ -261,7 +261,7 @@ async function reportInspectionChanges<O extends Json, R extends Json>(
 }
 
 async function respondToInteraction<O extends Json, R extends Json>(
-  work: Work<O, R>,
+  work: WorkHandle<O, R>,
   interaction: Interaction,
   approval: ApprovalMode,
   ask: ((prompt: string) => Promise<string>) | undefined,
@@ -334,18 +334,18 @@ export function formatApproval(interaction: Extract<Interaction, { type: 'approv
     '',
     `Approval required · ${interaction.title}`,
     `File: ${path}`,
-    oldText ? `Remove:\n${preview(oldText, '- ')}` : '',
-    newText ? `Add:\n${preview(newText, '+ ')}` : '',
+    oldText ? `Remove:\n${formatEditText(oldText, '- ')}` : '',
+    newText ? `Add:\n${formatEditText(newText, '+ ')}` : '',
   ]
     .filter(Boolean)
     .join('\n');
 }
 
-function preview(value: string, prefix: string): string {
-  const lines = value.split('\n');
-  const shown = lines.slice(0, 12).map((line) => `${prefix}${line}`);
-  if (lines.length > 12) shown.push(`${prefix.slice(0, 1)} … ${lines.length - 12} more lines`);
-  return shown.join('\n');
+function formatEditText(value: string, prefix: string): string {
+  return value
+    .split('\n')
+    .map((line) => `${prefix}${line}`)
+    .join('\n');
 }
 
 function thinkingPreview(value: string) {

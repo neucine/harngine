@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
 import { createCodingApp } from '@harngine/coding-agent';
 import type { Json, ModelAdapter, ModelRequest } from 'harngine';
-import { runCodingWork } from '../src/runner.js';
+import { formatApproval, runCodingWork } from '../src/runner.js';
 
 const roots: string[] = [];
 const apps: ReturnType<typeof createCodingApp>[] = [];
@@ -103,6 +103,23 @@ test('CLI shows the exact edit and applies it only after approval', async () => 
       expect.stringContaining('Edit note.txt'),
     ]),
   );
+});
+
+test('approval displays every line of a long replacement', () => {
+  const oldText = Array.from({ length: 15 }, (_, index) => `old line ${index + 1}`).join('\n');
+  const newText = Array.from({ length: 15 }, (_, index) => `new line ${index + 1}`).join('\n');
+  const displayed = formatApproval({
+    object: 'interaction',
+    id: 'approval_test',
+    type: 'approval',
+    blocking: true,
+    title: 'Edit note.txt',
+    details: { path: 'note.txt', oldText, newText },
+  });
+
+  expect(displayed).toContain('- old line 15');
+  expect(displayed).toContain('+ new line 15');
+  expect(displayed).not.toContain('more lines');
 });
 
 test('denying an exact edit leaves the repository unchanged', async () => {

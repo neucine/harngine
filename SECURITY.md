@@ -1,6 +1,6 @@
 # Security policy
 
-Harngine is pre-release software. Security fixes are applied to the current `main` branch; no older
+Harngine is pre-release software. Security fixes are applied to the current `master` branch; no older
 release line is currently supported.
 
 Please report vulnerabilities privately through

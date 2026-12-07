@@ -40,19 +40,20 @@ if (command === 'candidate') {
   checkVersions(match[1]);
   console.log(`Candidate v${version} at ${sha}`);
 } else if (command === 'detect') {
-  if (process.env.BUILDKITE_BRANCH !== 'main') throw new Error('Release detection requires main');
+  if (process.env.BUILDKITE_BRANCH !== 'master')
+    throw new Error('Release detection requires master');
   checkCommit();
   const pulls = JSON.parse(run('gh', ['api', `repos/neucine/harngine/commits/${sha}/pulls`]));
   const matches = pulls.filter(
     (pr) =>
       pr.merged_at &&
       pr.merge_commit_sha === sha &&
-      pr.base.ref === 'main' &&
+      pr.base.ref === 'master' &&
       branchPattern.test(pr.head.ref),
   );
   if (matches.length > 1) throw new Error('Multiple merged release PRs point to this commit');
   if (matches.length === 0) {
-    console.log('Ordinary main commit');
+    console.log('Ordinary master commit');
   } else {
     const selected = branchPattern.exec(matches[0].head.ref)[1];
     checkVersions(selected);
